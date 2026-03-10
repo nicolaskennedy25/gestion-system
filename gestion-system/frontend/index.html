@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>NK Gestión — Inventario</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html" class="logo-brand"><i class="fas fa-boxes-stacked"></i> NK Gestión</a>
+    <small>// Sistema de Gestión</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Módulos</div>
+    <a href="index.html"    class="nav-item active"><i class="fas fa-warehouse"></i> Inventario</a>
+    <a href="ventas.html"   class="nav-item"><i class="fas fa-cart-shopping"></i> Ventas</a>
+    <a href="clientes.html" class="nav-item"><i class="fas fa-users"></i> Clientes</a>
+    <a href="roles.html"    class="nav-item"><i class="fas fa-shield-halved"></i> Usuarios & Roles</a>
+  </nav>
+  <div class="sidebar-footer">NK Gestión v1.0 &nbsp;|&nbsp; 2026</div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title"><i class="fas fa-warehouse"></i> Inventario de Productos</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="loadData()"><i class="fas fa-rotate-right"></i></button>
+      <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nuevo Producto</button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:var(--cyan);"><i class="fas fa-box"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Productos</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(74,222,128,0.12); color:var(--green);"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statActivos">—</div><div class="stat-label">Activos</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(251,191,36,0.12); color:var(--yellow);"><i class="fas fa-triangle-exclamation"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statBajoStock">—</div><div class="stat-label">Stock Bajo</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(248,113,113,0.12); color:var(--red);"><i class="fas fa-xmark-circle"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statSinStock">—</div><div class="stat-label">Sin Stock</div></div>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><i class="fas fa-list"></i> Lista de Productos</div>
+        <div class="search-box"><i class="fas fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Buscar producto...">
+        </div>
+      </div>
+      <div id="tableContainer"><div class="loading"><div class="spinner"></div> Cargando productos...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-box"></i> <span id="modalTitleText">Nuevo Producto</span></div>
+      <button class="btn btn-icon btn-outline" onclick="closeModal()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="prodId">
+      <div class="form-row">
+        <div class="form-group"><label>Nombre *</label><input type="text" id="prodNombre" placeholder="Nombre del producto"></div>
+        <div class="form-group"><label>Categoría</label>
+          <select id="prodCategoria">
+            <option value="1">Electrónica</option><option value="2">Ropa</option>
+            <option value="3">Alimentos</option><option value="4">Herramientas</option><option value="5">Otros</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Descripción</label><textarea id="prodDesc" placeholder="Descripción opcional..."></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Precio *</label><input type="number" id="prodPrecio" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="form-group"><label>Stock *</label><input type="number" id="prodStock" placeholder="0" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Stock Mínimo</label><input type="number" id="prodStockMin" placeholder="5" min="0"></div>
+        <div class="form-group" id="activoGroup" style="display:none;">
+          <label>Estado</label>
+          <select id="prodActivo"><option value="true">Activo</option><option value="false">Inactivo</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProducto()"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = 'http://localhost:8080/gestion/api/productos';
+let productos = [];
+
+async function loadData() {
+  document.getElementById('tableContainer').innerHTML = '<div class="loading"><div class="spinner"></div> Cargando...</div>';
+  try {
+    const res = await fetch(API);
+    productos = await res.json();
+    renderStats(productos);
+    renderTable(productos);
+  } catch(e) {
+    document.getElementById('tableContainer').innerHTML =
+      '<div class="empty-state"><i class="fas fa-plug-circle-xmark"></i><p>No se pudo conectar con el servidor Java.<br><small style="font-size:0.75rem;opacity:0.6;">Asegúrate de que Tomcat esté corriendo en puerto 8080</small></p></div>';
+    // Cargar datos de demo
+    productos = [
+      {id:1,nombre:'Laptop HP 15"',categoriaNombre:'Electrónica',precio:1800000,stock:10,stockMinimo:3,activo:true},
+      {id:2,nombre:'Mouse Inalámbrico',categoriaNombre:'Electrónica',precio:45000,stock:30,stockMinimo:5,activo:true},
+      {id:3,nombre:'Teclado Mecánico',categoriaNombre:'Electrónica',precio:120000,stock:4,stockMinimo:3,activo:true},
+      {id:4,nombre:'Camiseta Polo',categoriaNombre:'Ropa',precio:35000,stock:50,stockMinimo:10,activo:true},
+      {id:5,nombre:'Arroz 1kg',categoriaNombre:'Alimentos',precio:3500,stock:2,stockMinimo:20,activo:true},
+    ];
+    renderStats(productos);
+    renderTable(productos);
+  }
+}
+
+function renderStats(data) {
+  document.getElementById('statTotal').textContent     = data.length;
+  document.getElementById('statActivos').textContent   = data.filter(p=>p.activo).length;
+  document.getElementById('statBajoStock').textContent = data.filter(p=>p.stock>0 && p.stock<=p.stockMinimo).length;
+  document.getElementById('statSinStock').textContent  = data.filter(p=>p.stock===0).length;
+}
+
+function renderTable(data) {
+  if (!data.length) {
+    document.getElementById('tableContainer').innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>No hay productos registrados.</p></div>';
+    return;
+  }
+  const rows = data.map(p => {
+    const stockClass = p.stock === 0 ? 'stock-out' : p.stock <= p.stockMinimo ? 'stock-low' : 'stock-ok';
+    const stockIcon  = p.stock === 0 ? 'xmark-circle' : p.stock <= p.stockMinimo ? 'triangle-exclamation' : 'check';
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-size:0.7rem;color:var(--muted)">#${p.id}</span></td>
+      <td><strong>${p.nombre}</strong></td>
+      <td><span class="badge badge-cyan">${p.categoriaNombre||'—'}</span></td>
+      <td style="font-family:var(--mono)">$${Number(p.precio).toLocaleString('es-CO')}</td>
+      <td class="${stockClass}" style="font-family:var(--mono);font-weight:600;">
+        <i class="fas fa-${stockIcon}"></i> ${p.stock}
+      </td>
+      <td><span class="badge ${p.activo?'badge-green':'badge-red'}">${p.activo?'Activo':'Inactivo'}</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm btn-icon" onclick="editProducto(${p.id})" title="Editar"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteProducto(${p.id})" title="Eliminar"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tableContainer').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  renderTable(productos.filter(p =>
+    p.nombre.toLowerCase().includes(q) || (p.categoriaNombre||'').toLowerCase().includes(q)
+  ));
+});
+
+function openModal(p = null) {
+  document.getElementById('modalTitleText').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
+  document.getElementById('prodId').value       = p?.id || '';
+  document.getElementById('prodNombre').value   = p?.nombre || '';
+  document.getElementById('prodDesc').value     = p?.descripcion || '';
+  document.getElementById('prodCategoria').value= p?.categoriaId || '1';
+  document.getElementById('prodPrecio').value   = p?.precio || '';
+  document.getElementById('prodStock').value    = p?.stock || '';
+  document.getElementById('prodStockMin').value = p?.stockMinimo || '5';
+  document.getElementById('activoGroup').style.display = p ? '' : 'none';
+  if (p) document.getElementById('prodActivo').value = p.activo;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function editProducto(id) {
+  const p = productos.find(x => x.id === id);
+  if (p) openModal(p);
+}
+
+async function saveProducto() {
+  const id = document.getElementById('prodId').value;
+  const body = {
+    id: id ? parseInt(id) : undefined,
+    nombre:      document.getElementById('prodNombre').value.trim(),
+    descripcion: document.getElementById('prodDesc').value.trim(),
+    categoriaId: parseInt(document.getElementById('prodCategoria').value),
+    precio:      parseFloat(document.getElementById('prodPrecio').value),
+    stock:       parseInt(document.getElementById('prodStock').value),
+    stockMinimo: parseInt(document.getElementById('prodStockMin').value)||5,
+    activo:      document.getElementById('prodActivo').value === 'true',
+  };
+  if (!body.nombre || isNaN(body.precio) || isNaN(body.stock)) { toast('Completa los campos requeridos','error'); return; }
+  try {
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(API, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) { toast(data.message,'success'); closeModal(); loadData(); }
+    else toast(data.message,'error');
+  } catch(e) { toast('Error de conexión con el servidor','error'); closeModal(); loadData(); }
+}
+
+async function deleteProducto(id) {
+  if (!confirm('¿Desactivar este producto?')) return;
+  try {
+    const res = await fetch(`${API}/${id}`, { method:'DELETE' });
+    const data = await res.json();
+    toast(data.message, data.success ? 'success' : 'error');
+    if (data.success) loadData();
+  } catch(e) { toast('Error de conexión','error'); }
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'circle-exclamation'}"></i> ${msg}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+loadData();
+</script>
+</body>
+</html>

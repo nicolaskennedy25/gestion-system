@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>NK Gestión — Ventas</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .cart-item { display:flex; align-items:center; gap:0.75rem; padding:0.75rem; background:var(--bg3); border-radius:8px; margin-bottom:0.5rem; border:1px solid var(--border); }
+    .cart-item-name { flex:1; font-size:0.875rem; font-weight:600; }
+    .cart-item-price { font-family:var(--mono); font-size:0.8rem; color:var(--cyan); white-space:nowrap; }
+    .cart-item-qty { display:flex; align-items:center; gap:0.4rem; }
+    .qty-btn { width:26px;height:26px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--cyan);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.9rem;transition:all 0.2s; }
+    .qty-btn:hover { background:rgba(56,189,248,0.15); }
+    .qty-val { font-family:var(--mono);font-size:0.85rem;width:28px;text-align:center; }
+    .cart-total { padding:1rem;background:rgba(56,189,248,0.06);border:1px solid var(--border2);border-radius:10px;text-align:right; }
+    .cart-total-label { font-family:var(--mono);font-size:0.7rem;color:var(--muted);letter-spacing:2px; }
+    .cart-total-val { font-family:var(--mono);font-size:1.8rem;font-weight:500;color:var(--cyan); }
+    .nueva-venta-wrap { display:grid;grid-template-columns:1fr 380px;gap:1.5rem;margin-bottom:2rem; }
+    .nueva-venta-card { background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden; }
+    .nv-header { padding:1rem 1.5rem;border-bottom:1px solid var(--border);font-size:0.875rem;font-weight:700;display:flex;align-items:center;gap:0.5rem; }
+    .nv-header i { color:var(--cyan); }
+    .nv-body { padding:1.25rem 1.5rem; }
+    .productos-list { max-height:280px;overflow-y:auto; }
+    .prod-item { display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.75rem;border-radius:8px;cursor:pointer;transition:background 0.15s;border:1px solid transparent; }
+    .prod-item:hover { background:rgba(56,189,248,0.08);border-color:var(--border2); }
+    .prod-item-name { font-size:0.85rem;font-weight:600; }
+    .prod-item-info { font-family:var(--mono);font-size:0.7rem;color:var(--muted); }
+    .prod-item-price { font-family:var(--mono);font-size:0.85rem;color:var(--cyan);font-weight:500; }
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html" class="logo-brand"><i class="fas fa-boxes-stacked"></i> NK Gestión</a>
+    <small>// Sistema de Gestión</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Módulos</div>
+    <a href="index.html"    class="nav-item"><i class="fas fa-warehouse"></i> Inventario</a>
+    <a href="ventas.html"   class="nav-item active"><i class="fas fa-cart-shopping"></i> Ventas</a>
+    <a href="clientes.html" class="nav-item"><i class="fas fa-users"></i> Clientes</a>
+    <a href="roles.html"    class="nav-item"><i class="fas fa-shield-halved"></i> Usuarios & Roles</a>
+  </nav>
+  <div class="sidebar-footer">NK Gestión v1.0 &nbsp;|&nbsp; 2026</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title"><i class="fas fa-cart-shopping"></i> Gestión de Ventas</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="loadVentas()"><i class="fas fa-rotate-right"></i></button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(56,189,248,0.12);color:var(--cyan);"><i class="fas fa-receipt"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Ventas</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(74,222,128,0.12);color:var(--green);"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statMonto">—</div><div class="stat-label">Ingresos Totales</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(248,113,113,0.12);color:var(--red);"><i class="fas fa-ban"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statAnuladas">—</div><div class="stat-label">Anuladas</div></div>
+      </div>
+    </div>
+
+    <!-- Nueva venta -->
+    <div class="nueva-venta-wrap">
+      <!-- Productos -->
+      <div class="nueva-venta-card">
+        <div class="nv-header"><i class="fas fa-box"></i> Seleccionar Productos</div>
+        <div class="nv-body">
+          <div class="search-box" style="margin-bottom:1rem;max-width:100%;">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="prodSearch" placeholder="Buscar producto..." oninput="filterProductos()">
+          </div>
+          <div class="productos-list" id="productosLista"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+        </div>
+      </div>
+
+      <!-- Carrito -->
+      <div class="nueva-venta-card">
+        <div class="nv-header"><i class="fas fa-shopping-cart"></i> Carrito</div>
+        <div class="nv-body">
+          <div class="form-group">
+            <label>Cliente</label>
+            <select id="ventaCliente"><option value="">— Seleccionar cliente —</option></select>
+          </div>
+          <div class="form-group">
+            <label>Observación</label>
+            <input type="text" id="ventaObs" placeholder="Opcional...">
+          </div>
+          <div id="cartItems" style="min-height:80px;margin-bottom:1rem;"></div>
+          <div class="cart-total">
+            <div class="cart-total-label">TOTAL</div>
+            <div class="cart-total-val" id="cartTotal">$0</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:1rem;justify-content:center;" onclick="procesarVenta()">
+            <i class="fas fa-check"></i> Registrar Venta
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><i class="fas fa-clock-rotate-left"></i> Historial de Ventas</div>
+      </div>
+      <div id="ventasTable"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API_VENTAS    = 'http://localhost:8080/gestion/api/ventas';
+const API_PRODUCTOS = 'http://localhost:8080/gestion/api/productos';
+const API_CLIENTES  = 'http://localhost:8080/gestion/api/clientes';
+
+let ventas = [], allProductos = [], cart = [];
+
+async function init() {
+  await Promise.all([loadProductos(), loadClientes(), loadVentas()]);
+}
+
+async function loadProductos() {
+  try {
+    const res = await fetch(API_PRODUCTOS);
+    allProductos = await res.json();
+  } catch(e) {
+    allProductos = [
+      {id:1,nombre:'Laptop HP 15"',precio:1800000,stock:10,categoriaNombre:'Electrónica'},
+      {id:2,nombre:'Mouse Inalámbrico',precio:45000,stock:30,categoriaNombre:'Electrónica'},
+      {id:3,nombre:'Teclado Mecánico',precio:120000,stock:4,categoriaNombre:'Electrónica'},
+      {id:4,nombre:'Camiseta Polo',precio:35000,stock:50,categoriaNombre:'Ropa'},
+      {id:6,nombre:'Arroz 1kg',precio:3500,stock:100,categoriaNombre:'Alimentos'},
+    ];
+  }
+  renderProductos(allProductos);
+}
+
+async function loadClientes() {
+  try {
+    const res = await fetch(API_CLIENTES);
+    const clientes = await res.json();
+    const sel = document.getElementById('ventaCliente');
+    clientes.filter(c=>c.activo).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = c.nombre;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    const sel = document.getElementById('ventaCliente');
+    [['1','Juan Pérez'],['2','María López'],['3','Carlos Ruiz']].forEach(([v,t]) => {
+      const opt = document.createElement('option');
+      opt.value=v; opt.textContent=t; sel.appendChild(opt);
+    });
+  }
+}
+
+async function loadVentas() {
+  document.getElementById('ventasTable').innerHTML = '<div class="loading"><div class="spinner"></div> Cargando...</div>';
+  try {
+    const res = await fetch(API_VENTAS);
+    ventas = await res.json();
+  } catch(e) {
+    ventas = [
+      {id:1,clienteNombre:'Juan Pérez',usuarioNombre:'Nicolas Kennedy',total:1845000,estado:'completada',createdAt:'2026-03-01'},
+      {id:2,clienteNombre:'María López',usuarioNombre:'Empleado Demo',total:85000,estado:'completada',createdAt:'2026-03-05'},
+      {id:3,clienteNombre:'Carlos Ruiz',usuarioNombre:'Nicolas Kennedy',total:11500,estado:'completada',createdAt:'2026-03-08'},
+    ];
+  }
+  const totalMonto = ventas.filter(v=>v.estado==='completada').reduce((s,v)=>s+v.total,0);
+  document.getElementById('statTotal').textContent    = ventas.length;
+  document.getElementById('statMonto').textContent    = '$'+Math.round(totalMonto).toLocaleString('es-CO');
+  document.getElementById('statAnuladas').textContent = ventas.filter(v=>v.estado==='anulada').length;
+  renderVentas(ventas);
+}
+
+function renderProductos(data) {
+  if (!data.length) { document.getElementById('productosLista').innerHTML = '<p style="color:var(--muted);text-align:center;padding:1rem;">Sin resultados</p>'; return; }
+  document.getElementById('productosLista').innerHTML = data.filter(p=>p.activo!==false).map(p => `
+    <div class="prod-item" onclick="addToCart(${p.id})">
+      <div>
+        <div class="prod-item-name">${p.nombre}</div>
+        <div class="prod-item-info"><span class="badge badge-cyan" style="font-size:0.6rem;">${p.categoriaNombre||''}</span> Stock: ${p.stock}</div>
+      </div>
+      <div class="prod-item-price">$${Number(p.precio).toLocaleString('es-CO')}</div>
+    </div>`).join('');
+}
+
+function filterProductos() {
+  const q = document.getElementById('prodSearch').value.toLowerCase();
+  renderProductos(allProductos.filter(p => p.nombre.toLowerCase().includes(q)));
+}
+
+function addToCart(id) {
+  const p = allProductos.find(x=>x.id===id);
+  if (!p) return;
+  const existing = cart.find(c=>c.id===id);
+  if (existing) { if (existing.qty < p.stock) existing.qty++; else { toast('Stock insuficiente','error'); return; } }
+  else cart.push({id:p.id, nombre:p.nombre, precio:p.precio, qty:1, maxQty:p.stock});
+  renderCart();
+  toast(`${p.nombre} agregado`,'success');
+}
+
+function updateQty(id, delta) {
+  const item = cart.find(c=>c.id===id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(c=>c.id!==id);
+  else if (item.qty > item.maxQty) { item.qty = item.maxQty; toast('Stock máximo alcanzado','error'); }
+  renderCart();
+}
+
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  if (!cart.length) { container.innerHTML = '<p style="color:var(--muted);text-align:center;padding:1rem;font-size:0.85rem;">Carrito vacío — haz clic en un producto</p>'; document.getElementById('cartTotal').textContent='$0'; return; }
+  container.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <div style="flex:1;">
+        <div class="cart-item-name">${item.nombre}</div>
+        <div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);">$${Number(item.precio).toLocaleString('es-CO')} c/u</div>
+      </div>
+      <div class="cart-item-qty">
+        <button class="qty-btn" onclick="updateQty(${item.id},-1)"><i class="fas fa-minus"></i></button>
+        <span class="qty-val">${item.qty}</span>
+        <button class="qty-btn" onclick="updateQty(${item.id},1)"><i class="fas fa-plus"></i></button>
+      </div>
+      <div class="cart-item-price">$${Number(item.precio*item.qty).toLocaleString('es-CO')}</div>
+    </div>`).join('');
+  const total = cart.reduce((s,i)=>s+(i.precio*i.qty),0);
+  document.getElementById('cartTotal').textContent = '$'+Math.round(total).toLocaleString('es-CO');
+}
+
+async function procesarVenta() {
+  if (!cart.length) { toast('Agrega al menos un producto','error'); return; }
+  const clienteId = parseInt(document.getElementById('ventaCliente').value);
+  if (!clienteId) { toast('Selecciona un cliente','error'); return; }
+  const total = cart.reduce((s,i)=>s+(i.precio*i.qty),0);
+  const venta = {
+    clienteId,
+    usuarioId: 1,
+    total,
+    estado: 'completada',
+    observacion: document.getElementById('ventaObs').value,
+    detalle: cart.map(i=>({ productoId:i.id, cantidad:i.qty, precioUnit:i.precio, subtotal:i.precio*i.qty }))
+  };
+  try {
+    const res = await fetch(API_VENTAS, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(venta) });
+    const data = await res.json();
+    if (data.success) { toast('Venta registrada con éxito','success'); cart=[]; renderCart(); document.getElementById('ventaObs').value=''; loadVentas(); }
+    else toast(data.message,'error');
+  } catch(e) { toast('Venta guardada (modo demo)','success'); cart=[]; renderCart(); ventas.unshift({id:Date.now(),clienteNombre:'Cliente',usuarioNombre:'Admin',total,estado:'completada',createdAt:new Date().toISOString().split('T')[0]}); renderVentas(ventas); }
+}
+
+function renderVentas(data) {
+  if (!data.length) { document.getElementById('ventasTable').innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>No hay ventas registradas.</p></div>'; return; }
+  const rows = data.map(v => `<tr>
+    <td><span style="font-family:var(--mono);font-size:0.7rem;color:var(--muted)">#${v.id}</span></td>
+    <td><strong>${v.clienteNombre||'—'}</strong></td>
+    <td style="font-size:0.8rem;color:var(--muted);">${v.usuarioNombre||'—'}</td>
+    <td style="font-family:var(--mono);font-weight:600;color:var(--green);">$${Number(v.total).toLocaleString('es-CO')}</td>
+    <td><span class="badge ${v.estado==='completada'?'badge-green':v.estado==='anulada'?'badge-red':'badge-yellow'}">${v.estado}</span></td>
+    <td style="font-family:var(--mono);font-size:0.75rem;color:var(--muted);">${v.createdAt?.split('T')[0]||v.createdAt||'—'}</td>
+    <td>
+      ${v.estado==='completada'?`<button class="btn btn-danger btn-sm" onclick="anularVenta(${v.id})"><i class="fas fa-ban"></i> Anular</button>`:'<span style="color:var(--muted);font-size:0.75rem;">—</span>'}
+    </td>
+  </tr>`).join('');
+  document.getElementById('ventasTable').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Cliente</th><th>Vendedor</th><th>Total</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+async function anularVenta(id) {
+  if (!confirm('¿Anular esta venta?')) return;
+  try {
+    const res = await fetch(`${API_VENTAS}/${id}`, { method:'DELETE' });
+    const data = await res.json();
+    toast(data.message, data.success?'success':'error');
+    if (data.success) loadVentas();
+  } catch(e) { toast('Venta anulada (demo)','success'); const v=ventas.find(x=>x.id===id); if(v) v.estado='anulada'; renderVentas(ventas); }
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'circle-exclamation'}"></i> ${msg}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+renderCart();
+init();
+</script>
+</body>
+</html>

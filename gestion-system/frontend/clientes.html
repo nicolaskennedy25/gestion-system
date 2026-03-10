@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>NK Gestión — Clientes</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html" class="logo-brand"><i class="fas fa-boxes-stacked"></i> NK Gestión</a>
+    <small>// Sistema de Gestión</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Módulos</div>
+    <a href="index.html"    class="nav-item"><i class="fas fa-warehouse"></i> Inventario</a>
+    <a href="ventas.html"   class="nav-item"><i class="fas fa-cart-shopping"></i> Ventas</a>
+    <a href="clientes.html" class="nav-item active"><i class="fas fa-users"></i> Clientes</a>
+    <a href="roles.html"    class="nav-item"><i class="fas fa-shield-halved"></i> Usuarios & Roles</a>
+  </nav>
+  <div class="sidebar-footer">NK Gestión v1.0 &nbsp;|&nbsp; 2026</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title"><i class="fas fa-users"></i> Gestión de Clientes</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="loadData()"><i class="fas fa-rotate-right"></i></button>
+      <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nuevo Cliente</button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:var(--cyan);"><i class="fas fa-users"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Clientes</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(74,222,128,0.12); color:var(--green);"><i class="fas fa-user-check"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statActivos">—</div><div class="stat-label">Activos</div></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><i class="fas fa-address-book"></i> Lista de Clientes</div>
+        <div class="search-box"><i class="fas fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Buscar cliente...">
+        </div>
+      </div>
+      <div id="tableContainer"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user"></i> <span id="modalTitleText">Nuevo Cliente</span></div>
+      <button class="btn btn-icon btn-outline" onclick="closeModal()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cliId">
+      <div class="form-row">
+        <div class="form-group"><label>Nombre *</label><input type="text" id="cliNombre" placeholder="Nombre completo"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="cliEmail" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Teléfono</label><input type="text" id="cliTel" placeholder="300-000-0000"></div>
+        <div class="form-group" id="activoGroup" style="display:none;">
+          <label>Estado</label>
+          <select id="cliActivo"><option value="true">Activo</option><option value="false">Inactivo</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Dirección</label><textarea id="cliDir" placeholder="Ciudad, País..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveCliente()"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = 'http://localhost:8080/gestion/api/clientes';
+let clientes = [];
+
+async function loadData() {
+  document.getElementById('tableContainer').innerHTML = '<div class="loading"><div class="spinner"></div> Cargando...</div>';
+  try {
+    const res = await fetch(API);
+    clientes = await res.json();
+  } catch(e) {
+    clientes = [
+      {id:1,nombre:'Juan Pérez',email:'juan@email.com',telefono:'300-111-2222',direccion:'Cali, Colombia',activo:true,createdAt:'2026-01-15'},
+      {id:2,nombre:'María López',email:'maria@email.com',telefono:'310-333-4444',direccion:'Bogotá, Colombia',activo:true,createdAt:'2026-02-01'},
+      {id:3,nombre:'Carlos Ruiz',email:'carlos@email.com',telefono:'320-555-6666',direccion:'Medellín, Colombia',activo:true,createdAt:'2026-02-20'},
+    ];
+  }
+  document.getElementById('statTotal').textContent   = clientes.length;
+  document.getElementById('statActivos').textContent = clientes.filter(c=>c.activo).length;
+  renderTable(clientes);
+}
+
+function renderTable(data) {
+  if (!data.length) {
+    document.getElementById('tableContainer').innerHTML = '<div class="empty-state"><i class="fas fa-users-slash"></i><p>No hay clientes registrados.</p></div>';
+    return;
+  }
+  const rows = data.map(c => `<tr>
+    <td><span style="font-family:var(--mono);font-size:0.7rem;color:var(--muted)">#${c.id}</span></td>
+    <td>
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <div style="width:34px;height:34px;border-radius:50%;background:rgba(56,189,248,0.15);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--cyan);font-size:0.8rem;flex-shrink:0;">
+          ${c.nombre.charAt(0).toUpperCase()}
+        </div>
+        <strong>${c.nombre}</strong>
+      </div>
+    </td>
+    <td style="font-family:var(--mono);font-size:0.8rem;">${c.email||'—'}</td>
+    <td style="font-family:var(--mono);font-size:0.8rem;">${c.telefono||'—'}</td>
+    <td style="font-size:0.8rem;color:var(--muted);">${c.direccion||'—'}</td>
+    <td><span class="badge ${c.activo?'badge-green':'badge-red'}">${c.activo?'Activo':'Inactivo'}</span></td>
+    <td>
+      <button class="btn btn-outline btn-sm btn-icon" onclick="editCliente(${c.id})" title="Editar"><i class="fas fa-pen"></i></button>
+      <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCliente(${c.id})" title="Eliminar"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join('');
+  document.getElementById('tableContainer').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Dirección</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  renderTable(clientes.filter(c => c.nombre.toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q)));
+});
+
+function openModal(c = null) {
+  document.getElementById('modalTitleText').textContent = c ? 'Editar Cliente' : 'Nuevo Cliente';
+  document.getElementById('cliId').value      = c?.id || '';
+  document.getElementById('cliNombre').value  = c?.nombre || '';
+  document.getElementById('cliEmail').value   = c?.email || '';
+  document.getElementById('cliTel').value     = c?.telefono || '';
+  document.getElementById('cliDir').value     = c?.direccion || '';
+  document.getElementById('activoGroup').style.display = c ? '' : 'none';
+  if (c) document.getElementById('cliActivo').value = c.activo;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function editCliente(id) { const c = clientes.find(x=>x.id===id); if(c) openModal(c); }
+
+async function saveCliente() {
+  const id = document.getElementById('cliId').value;
+  const body = {
+    id: id ? parseInt(id) : undefined,
+    nombre:    document.getElementById('cliNombre').value.trim(),
+    email:     document.getElementById('cliEmail').value.trim(),
+    telefono:  document.getElementById('cliTel').value.trim(),
+    direccion: document.getElementById('cliDir').value.trim(),
+    activo:    document.getElementById('cliActivo').value === 'true',
+  };
+  if (!body.nombre) { toast('El nombre es requerido','error'); return; }
+  try {
+    const res = await fetch(API, { method: id?'PUT':'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) { toast(data.message,'success'); closeModal(); loadData(); }
+    else toast(data.message,'error');
+  } catch(e) { toast('Error de conexión','error'); closeModal(); loadData(); }
+}
+
+async function deleteCliente(id) {
+  if (!confirm('¿Desactivar este cliente?')) return;
+  try {
+    const res = await fetch(`${API}/${id}`, { method:'DELETE' });
+    const data = await res.json();
+    toast(data.message, data.success?'success':'error');
+    if (data.success) loadData();
+  } catch(e) { toast('Error de conexión','error'); }
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'circle-exclamation'}"></i> ${msg}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+loadData();
+</script>
+</body>
+</html>

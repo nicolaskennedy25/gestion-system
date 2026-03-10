@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>NK Gestión — Usuarios & Roles</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html" class="logo-brand"><i class="fas fa-boxes-stacked"></i> NK Gestión</a>
+    <small>// Sistema de Gestión</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Módulos</div>
+    <a href="index.html"    class="nav-item"><i class="fas fa-warehouse"></i> Inventario</a>
+    <a href="ventas.html"   class="nav-item"><i class="fas fa-cart-shopping"></i> Ventas</a>
+    <a href="clientes.html" class="nav-item"><i class="fas fa-users"></i> Clientes</a>
+    <a href="roles.html"    class="nav-item active"><i class="fas fa-shield-halved"></i> Usuarios & Roles</a>
+  </nav>
+  <div class="sidebar-footer">NK Gestión v1.0 &nbsp;|&nbsp; 2026</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title"><i class="fas fa-shield-halved"></i> Usuarios & Roles</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="loadData()"><i class="fas fa-rotate-right"></i></button>
+      <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Nuevo Usuario</button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(56,189,248,0.12);color:var(--cyan);"><i class="fas fa-user-group"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Usuarios</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(251,191,36,0.12);color:var(--yellow);"><i class="fas fa-crown"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statAdmins">—</div><div class="stat-label">Administradores</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(74,222,128,0.12);color:var(--green);"><i class="fas fa-user-tie"></i></div>
+        <div class="stat-info"><div class="stat-value" id="statEmpleados">—</div><div class="stat-label">Empleados</div></div>
+      </div>
+    </div>
+
+    <!-- Roles info -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem;">
+      <div class="stat-card" style="flex-direction:column;align-items:flex-start;gap:0.75rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <div class="stat-icon" style="background:rgba(251,191,36,0.15);color:var(--yellow);width:40px;height:40px;"><i class="fas fa-crown"></i></div>
+          <div>
+            <div style="font-weight:700;color:var(--text);margin-bottom:0.15rem;">Administrador</div>
+            <span class="badge badge-yellow">ROL #1</span>
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--muted);line-height:1.6;">Acceso total: inventario, ventas, clientes y gestión de usuarios. Puede crear, editar y eliminar cualquier registro.</p>
+      </div>
+      <div class="stat-card" style="flex-direction:column;align-items:flex-start;gap:0.75rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <div class="stat-icon" style="background:rgba(56,189,248,0.12);color:var(--cyan);width:40px;height:40px;"><i class="fas fa-user-tie"></i></div>
+          <div>
+            <div style="font-weight:700;color:var(--text);margin-bottom:0.15rem;">Empleado</div>
+            <span class="badge badge-cyan">ROL #2</span>
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--muted);line-height:1.6;">Acceso a ventas e inventario. No puede gestionar usuarios ni cambiar configuraciones del sistema.</p>
+      </div>
+    </div>
+
+    <!-- Tabla usuarios -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><i class="fas fa-users-gear"></i> Lista de Usuarios</div>
+        <div class="search-box"><i class="fas fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Buscar usuario...">
+        </div>
+      </div>
+      <div id="tableContainer"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user-plus"></i> <span id="modalTitleText">Nuevo Usuario</span></div>
+      <button class="btn btn-icon btn-outline" onclick="closeModal()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="usrId">
+      <div class="form-row">
+        <div class="form-group"><label>Nombre *</label><input type="text" id="usrNombre" placeholder="Nombre completo"></div>
+        <div class="form-group"><label>Email *</label><input type="email" id="usrEmail" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" id="passGroup"><label>Contraseña *</label><input type="password" id="usrPass" placeholder="Mínimo 6 caracteres"></div>
+        <div class="form-group">
+          <label>Rol *</label>
+          <select id="usrRol">
+            <option value="1">👑 Administrador</option>
+            <option value="2" selected>👤 Empleado</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" id="activoGroup" style="display:none;">
+        <label>Estado</label>
+        <select id="usrActivo"><option value="true">Activo</option><option value="false">Inactivo</option></select>
+      </div>
+      <div style="padding:0.75rem;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.2);border-radius:8px;font-size:0.8rem;color:var(--muted);">
+        <i class="fas fa-lock" style="color:var(--yellow);margin-right:0.4rem;"></i>
+        Las contraseñas se almacenan con hash BCrypt de forma segura.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveUsuario()"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = 'http://localhost:8080/gestion/api/usuarios';
+let usuarios = [];
+
+async function loadData() {
+  document.getElementById('tableContainer').innerHTML = '<div class="loading"><div class="spinner"></div> Cargando...</div>';
+  try {
+    const res = await fetch(API);
+    usuarios = await res.json();
+  } catch(e) {
+    usuarios = [
+      {id:1,nombre:'Nicolas Kennedy',email:'admin@gestion.com',rolId:1,rolNombre:'admin',activo:true,createdAt:'2026-01-01'},
+      {id:2,nombre:'Empleado Demo',email:'empleado@gestion.com',rolId:2,rolNombre:'empleado',activo:true,createdAt:'2026-01-15'},
+    ];
+  }
+  document.getElementById('statTotal').textContent    = usuarios.length;
+  document.getElementById('statAdmins').textContent   = usuarios.filter(u=>u.rolNombre==='admin').length;
+  document.getElementById('statEmpleados').textContent= usuarios.filter(u=>u.rolNombre==='empleado').length;
+  renderTable(usuarios);
+}
+
+function renderTable(data) {
+  if (!data.length) {
+    document.getElementById('tableContainer').innerHTML = '<div class="empty-state"><i class="fas fa-user-slash"></i><p>No hay usuarios registrados.</p></div>';
+    return;
+  }
+  const rows = data.map(u => {
+    const isAdmin = u.rolNombre === 'admin' || u.rolId == 1;
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-size:0.7rem;color:var(--muted)">#${u.id}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <div style="width:36px;height:36px;border-radius:50%;background:${isAdmin?'rgba(251,191,36,0.15)':'rgba(56,189,248,0.12)'};display:flex;align-items:center;justify-content:center;font-weight:700;color:${isAdmin?'var(--yellow)':'var(--cyan)'};font-size:0.85rem;flex-shrink:0;">
+            ${u.nombre.charAt(0).toUpperCase()}
+          </div>
+          <div><strong>${u.nombre}</strong></div>
+        </div>
+      </td>
+      <td style="font-family:var(--mono);font-size:0.8rem;">${u.email}</td>
+      <td>
+        <span class="badge ${isAdmin?'badge-yellow':'badge-cyan'}">
+          ${isAdmin?'👑 Admin':'👤 Empleado'}
+        </span>
+      </td>
+      <td><span class="badge ${u.activo?'badge-green':'badge-red'}">${u.activo?'Activo':'Inactivo'}</span></td>
+      <td style="font-family:var(--mono);font-size:0.75rem;color:var(--muted);">${u.createdAt?.split('T')[0]||u.createdAt||'—'}</td>
+      <td>
+        <button class="btn btn-outline btn-sm btn-icon" onclick="editUsuario(${u.id})" title="Editar"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUsuario(${u.id})" title="Desactivar"><i class="fas fa-user-slash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tableContainer').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Usuario</th><th>Email</th><th>Rol</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  renderTable(usuarios.filter(u => u.nombre.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)));
+});
+
+function openModal(u = null) {
+  document.getElementById('modalTitleText').textContent = u ? 'Editar Usuario' : 'Nuevo Usuario';
+  document.getElementById('usrId').value     = u?.id || '';
+  document.getElementById('usrNombre').value = u?.nombre || '';
+  document.getElementById('usrEmail').value  = u?.email || '';
+  document.getElementById('usrRol').value    = u?.rolId || '2';
+  document.getElementById('passGroup').style.display  = u ? 'none' : '';
+  document.getElementById('activoGroup').style.display= u ? '' : 'none';
+  if (u) document.getElementById('usrActivo').value = u.activo;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function editUsuario(id) { const u=usuarios.find(x=>x.id===id); if(u) openModal(u); }
+
+async function saveUsuario() {
+  const id = document.getElementById('usrId').value;
+  const body = {
+    id: id ? parseInt(id) : undefined,
+    nombre:   document.getElementById('usrNombre').value.trim(),
+    email:    document.getElementById('usrEmail').value.trim(),
+    password: document.getElementById('usrPass').value,
+    rolId:    parseInt(document.getElementById('usrRol').value),
+    activo:   document.getElementById('usrActivo').value === 'true',
+  };
+  if (!body.nombre || !body.email) { toast('Nombre y email son requeridos','error'); return; }
+  if (!id && (!body.password || body.password.length < 6)) { toast('La contraseña debe tener al menos 6 caracteres','error'); return; }
+  try {
+    const res = await fetch(API, { method:id?'PUT':'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) { toast(data.message,'success'); closeModal(); loadData(); }
+    else toast(data.message,'error');
+  } catch(e) { toast('Usuario guardado (modo demo)','success'); closeModal(); loadData(); }
+}
+
+async function deleteUsuario(id) {
+  if (!confirm('¿Desactivar este usuario?')) return;
+  try {
+    const res = await fetch(`${API}/${id}`, { method:'DELETE' });
+    const data = await res.json();
+    toast(data.message, data.success?'success':'error');
+    if (data.success) loadData();
+  } catch(e) { toast('Usuario desactivado (demo)','success'); const u=usuarios.find(x=>x.id===id); if(u) u.activo=false; renderTable(usuarios); }
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'circle-exclamation'}"></i> ${msg}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+loadData();
+</script>
+</body>
+</html>
